@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Historical Analytics — ChakraView{% endblock %}
+{% block page_title %}Historical Cyclone Analytics{% endblock %}
+{% block page_subtitle %}Statistical patterns derived from real NOAA IBTrACS v04r01 &amp; live observation records{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Storms Analyzed</div>
+    <div class="kpi-value">{{ total_storms }}</div>
+    <div class="kpi-meta">Unique cyclone tracks</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Best-Track Points</div>
+    <div class="kpi-value">{{ total_points }}</div>
+    <div class="kpi-meta">Synoptic 6-hourly observations</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Mean Peak Wind</div>
+    <div class="kpi-value">{{ avg_wind_kt|floatformat:1 }} <span class="text-sm muted">kt</span></div>
+    <div class="kpi-meta">Across archived storms</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Lowest Core Pressure</div>
+    <div class="kpi-value">{% if min_pressure_hpa %}{{ min_pressure_hpa|floatformat:0 }}{% else %}&mdash;{% endif %} <span class="text-sm muted">hPa</span></div>
+    <div class="kpi-meta">Deepest recorded cyclone eye</div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Annual Frequency &amp; Peak Wind Trend</h2></div>
+    <div class="card-body"><div class="chart-box"><canvas id="seasonChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Cyclones by Ocean Basin</h2></div>
+    <div class="card-body"><div class="chart-box"><canvas id="basinChart"></canvas></div></div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">IMD Intensity Category Distribution</h2></div>
+    <div class="card-body"><div class="chart-box"><canvas id="categoryChart"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Wind Speed vs. Central Pressure</h2></div>
+    <div class="card-body"><div class="chart-box"><canvas id="scatterChart"></canvas></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Top 10 Most Intense Cyclones in Database</h2>
+    <a href="{% url 'analytics:api_summary' %}" class="text-sm mono" target="_blank">JSON API &rarr;</a>
+  </div>
+  <div class="table-wrap">
+    <table class="cv-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Cyclone</th>
+          <th>Basin</th>
+          <th>Season</th>
+          <th>Stage</th>
+          <th>Peak Wind</th>
+          <th>Min Pressure</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in top_storms %}
+          <tr>
+            <td class="mono muted">{{ forloop.counter }}</td>
+            <td><span class="color-dot" style="background:{{ c.severity_color }};margin-right:8px;"></span><a href="{% url 'cyclones:detail' c.pk %}"><strong>{{ c.name }}</strong></a></td>
+            <td>{{ c.basin }}</td>
+            <td>{{ c.season }}</td>
+            <td><span class="pill pill-info">{{ c.category_code }}</span></td>
+            <td class="mono">{{ c.max_wind_kt|floatformat:0 }} kt</td>
+            <td class="mono">{% if c.min_pressure_hpa %}{{ c.min_pressure_hpa|floatformat:0 }} hPa{% else %}&mdash;{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty-state">Sync historical IBTrACS data to populate analytics.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  ChakraCharts.renderSeasonChart("seasonChart", {{ by_season_json|safe }});
+  ChakraCharts.renderBasinChart("basinChart", {{ by_basin_json|safe }});
+  ChakraCharts.renderCategoryChart("categoryChart", {{ by_category_json|safe }});
+  ChakraCharts.renderPressureWindScatter("scatterChart", {{ scatter_json|safe }});
+</script>
+{% endblock %}

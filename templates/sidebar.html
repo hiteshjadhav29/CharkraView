@@ -1,0 +1,50 @@
+{% load static %}
+<aside id="sidebar" class="sidebar">
+  <a href="{% url 'dashboard:index' %}" class="brand">
+    <img src="{% static 'images/logo.svg' %}" alt="ChakraView Logo">
+    <div>
+      <div class="brand-title">ChakraView</div>
+      <div class="brand-sub">Satellite Cyclone AI</div>
+    </div>
+  </a>
+
+  <nav class="sidebar-nav" aria-label="Main navigation">
+    <div class="nav-section-label">Monitoring</div>
+    <a href="{% url 'dashboard:index' %}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+      <span class="nav-link-left"><span>&#9673;</span> Dashboard</span>
+    </a>
+    <a href="{% url 'satellite:index' %}" class="nav-link {% if active_page == 'satellite' %}active{% endif %}">
+      <span class="nav-link-left"><span>&#9729;</span> Satellite Imagery</span>
+    </a>
+    <a href="{% url 'cyclones:list' %}" class="nav-link {% if active_page == 'cyclones' %}active{% endif %}">
+      <span class="nav-link-left"><span>&#127744;</span> Cyclones &amp; History</span>
+      {% if nav_active_count %}
+        <span class="nav-badge live">{{ nav_active_count }} LIVE</span>
+      {% elif nav_total_cyclones %}
+        <span class="nav-badge">{{ nav_total_cyclones }}</span>
+      {% endif %}
+    </a>
+    <a href="{% url 'forecasts:index' %}" class="nav-link {% if active_page == 'forecasts' %}active{% endif %}">
+      <span class="nav-link-left"><span>&#10148;</span> Forecasts &amp; Cones</span>
+    </a>
+
+    <div class="nav-section-label">Insights &amp; Feeds</div>
+    <a href="{% url 'analytics:index' %}" class="nav-link {% if active_page == 'analytics' %}active{% endif %}">
+      <span class="nav-link-left"><span>&#9636;</span> Analytics</span>
+    </a>
+    <a href="{% url 'data_sources:index' %}" class="nav-link {% if active_page == 'data_sources' %}active{% endif %}">
+      <span class="nav-link-left"><span>&#8645;</span> Data Sources</span>
+      {% if nav_total_sources %}
+        <span class="nav-badge">{{ nav_healthy_sources }}/{{ nav_total_sources }}</span>
+      {% endif %}
+    </a>
+    <a href="/admin/" class="nav-link">
+      <span class="nav-link-left"><span>&#9881;</span> Django Admin</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div><span class="sidebar-status-dot"></span>Multi-source feed ready</div>
+    <div style="margin-top:4px;">NASA GIBS &middot; NOAA &middot; IBTrACS &middot; IMD</div>
+  </div>
+</aside>

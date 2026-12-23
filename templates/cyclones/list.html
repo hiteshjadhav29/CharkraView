@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Cyclones &amp; History — ChakraView{% endblock %}
+{% block page_title %}Cyclone Registry &amp; History{% endblock %}
+{% block page_subtitle %}Search and inspect live NOAA NHC systems and NOAA IBTrACS v04r01 best-track records{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body">
+    <form method="get" class="filter-bar">
+      <input type="text" name="q" value="{{ search_query }}" class="input" placeholder="Search cyclone name, ID, stage..." style="min-width:230px;">
+      <select name="basin" class="select">
+        <option value="">All Basins</option>
+        {% for code, label in basins %}
+          <option value="{{ code }}" {% if selected_basin == code %}selected{% endif %}>{{ code }} &mdash; {{ label }}</option>
+        {% endfor %}
+      </select>
+      <select name="season" class="select">
+        <option value="">All Seasons</option>
+        {% for yr in seasons %}
+          <option value="{{ yr }}" {% if selected_season == yr|stringformat:"s" %}selected{% endif %}>{{ yr }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="select">
+        <option value="">All Statuses</option>
+        <option value="live" {% if selected_status == 'live' %}selected{% endif %}>Active Live</option>
+        <option value="historical" {% if selected_status == 'historical' %}selected{% endif %}>Historical</option>
+        <option value="dissipated" {% if selected_status == 'dissipated' %}selected{% endif %}>Dissipated</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+      <a href="{% url 'cyclones:list' %}" class="btn btn-sm">Reset</a>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Cyclone Records ({{ cyclones|length }})</h2>
+    <a href="{% url 'cyclones:api_list' %}" class="text-sm mono" target="_blank">JSON API &rarr;</a>
+  </div>
+  <div class="table-wrap">
+    <table class="cv-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Basin</th>
+          <th>Season</th>
+          <th>Status</th>
+          <th>IMD Classification</th>
+          <th>Peak Wind</th>
+          <th>Min Pressure</th>
+          <th>Last Position</th>
+          <th>Source</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cyclones %}
+          <tr>
+            <td>
+              <span class="color-dot" style="background:{{ c.severity_color }};margin-right:8px;"></span>
+              <a href="{% url 'cyclones:detail' c.pk %}"><strong>{{ c.name }}</strong></a>
+            </td>
+            <td>{{ c.basin }}</td>
+            <td>{{ c.season }}</td>
+            <td>
+              {% if c.is_active_live %}
+                <span class="pill pill-live">LIVE</span>
+              {% else %}
+                <span class="pill pill-muted">{{ c.status|title }}</span>
+              {% endif %}
+            </td>
+            <td><span class="pill pill-info">{{ c.category_code }}</span> <span class="text-sm muted">{{ c.imd_category }}</span></td>
+            <td class="mono">{% if c.max_wind_kt %}{{ c.max_wind_kt|floatformat:0 }} kt{% else %}&mdash;{% endif %}</td>
+            <td class="mono">{% if c.min_pressure_hpa %}{{ c.min_pressure_hpa|floatformat:0 }} hPa{% else %}&mdash;{% endif %}</td>
+            <td class="mono text-sm">
+              {% if c.current_lat != None and c.current_lon != None %}
+                {{ c.current_lat|floatformat:2 }}&deg;, {{ c.current_lon|floatformat:2 }}&deg;
+              {% else %}&mdash;{% endif %}
+            </td>
+            <td class="text-sm muted">{{ c.source_name }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9" class="empty-state">No cyclones matched your filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

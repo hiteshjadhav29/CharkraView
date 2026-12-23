@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — ChakraView{% endblock %}
+{% block page_title %}Cyclone Command Dashboard{% endblock %}
+{% block page_subtitle %}Live multi-source tracking, NASA GIBS satellite layers &amp; historical archive overview{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Active Live Cyclones</div>
+    <div class="kpi-value">{{ active_count }}</div>
+    <div class="kpi-meta">{% if active_count %}Tracked from NOAA NHC live feed{% else %}0 active in NHC basins right now{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Archived Cyclones</div>
+    <div class="kpi-value">{{ total_cyclones }}</div>
+    <div class="kpi-meta">NOAA IBTrACS v04r01 &amp; live feeds</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Peak Recorded Wind</div>
+    <div class="kpi-value">{{ peak_wind_kt|floatformat:0 }} <span class="text-sm muted">kt</span></div>
+    <div class="kpi-meta">{% if strongest_storm %}{{ strongest_storm.name }} ({{ strongest_storm.season }}, {{ strongest_storm.basin }}){% else %}Run sync to load real data{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Satellite Layers</div>
+    <div class="kpi-value">{{ layer_count }}</div>
+    <div class="kpi-meta">{{ forecast_count }} forecasts &middot; {{ bulletin_count }} bulletins</div>
+  </div>
+</section>
+
+<section class="grid-main">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Live Satellite &amp; Cyclone Track Map</h2>
+      <div id="dashboardMapToolbar" class="map-toolbar"></div>
+    </div>
+    <div id="dashboardMap" class="map-container"></div>
+    <div class="map-legend">
+      <span class="legend-item"><span class="color-dot" style="background:#ff2e63"></span>SuCS (&ge;120 kt)</span>
+      <span class="legend-item"><span class="color-dot" style="background:#ff5e3a"></span>ESCS (90–119 kt)</span>
+      <span class="legend-item"><span class="color-dot" style="background:#ff9f1c"></span>VSCS (64–89 kt)</span>
+      <span class="legend-item"><span class="color-dot" style="background:#facc15"></span>SCS (48–63 kt)</span>
+      <span class="legend-item"><span class="color-dot" style="background:#38bdf8"></span>CS (34–47 kt)</span>
+      <span class="legend-item"><span class="color-dot" style="background:#f8fafc;border:1px solid #0ea5e9"></span>Forecast Cone</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Latest Bulletins &amp; Alerts</h2>
+      <a href="{% url 'data_sources:index' %}" class="text-sm">View all &rarr;</a>
+    </div>
+    <div class="card-body">
+      {% if bulletins %}
+        <div class="bulletin-list">
+          {% for b in bulletins %}
+            <div class="bulletin-item">
+              <div class="bulletin-item-head">
+                <span class="pill {% if b.severity == 'extreme' or b.severity == 'warning' %}pill-err{% elif b.severity == 'watch' %}pill-warn{% else %}pill-info{% endif %}">
+                  {{ b.basin|default:"GLOBAL" }} &middot; {{ b.severity|upper }}
+                </span>
+                <span class="text-sm muted">{{ b.source.name }}</span>
+              </div>
+              <div class="bulletin-title">
+                {% if b.url %}<a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.title }}</a>{% else %}{{ b.title }}{% endif %}
+              </div>
+              {% if b.summary %}<p class="bulletin-summary">{{ b.summary }}</p>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          No bulletins synced yet.<br>
+          <a href="{% url 'data_sources:index' %}" class="btn btn-primary btn-sm" style="margin-top:10px;">Sync Real Data Sources</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Seasonal Cyclone Activity &amp; Peak Intensity</h2>
+      <a href="{% url 'analytics:index' %}" class="text-sm">Full analytics &rarr;</a>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="dashSeasonChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Distribution by Ocean Basin</h2>
+      <span class="text-sm muted">IBTrACS + NHC</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-box"><canvas id="dashBasinChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent &amp; Active Cyclones</h2>
+    <a href="{% url 'cyclones:list' %}" class="text-sm">Explore full history &rarr;</a>
+  </div>
+  <div class="table-wrap">
+    <table class="cv-table">
+      <thead>
+        <tr>
+          <th>Cyclone</th>
+          <th>Basin</th>
+          <th>Season</th>
+          <th>Status</th>
+          <th>Category</th>
+          <th>Max Wind</th>
+          <th>Min Pressure</th>
+          <th>Source</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in recent_cyclones %}
+          <tr>
+            <td>
+              <span class="color-dot" style="background:{{ c.severity_color }};margin-right:8px;"></span>
+              <a href="{% url 'cyclones:detail' c.pk %}"><strong>{{ c.name }}</strong></a>
+            </td>
+            <td>{{ c.basin }}</td>
+            <td>{{ c.season }}</td>
+            <td>
+              {% if c.is_active_live %}
+                <span class="pill pill-live">LIVE</span>
+              {% else %}
+                <span class="pill pill-muted">{{ c.status|title }}</span>
+              {% endif %}
+            </td>
+            <td><span class="pill pill-info">{{ c.category_code }}</span></td>
+            <td class="mono">{% if c.max_wind_kt %}{{ c.max_wind_kt|floatformat:0 }} kt{% else %}&mdash;{% endif %}</td>
+            <td class="mono">{% if c.min_pressure_hpa %}{{ c.min_pressure_hpa|floatformat:0 }} hPa{% else %}&mdash;{% endif %}</td>
+            <td class="muted text-sm">{{ c.source_name }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="empty-state">No cyclone records yet. Run <code class="mono">python manage.py sync_cyclones</code> or use Data Sources &rarr; Sync All.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const mapCyclones = {{ map_payload_json|safe }};
+  const satLayers = {{ layers_json|safe }};
+  const basinRows = {{ basin_chart_json|safe }};
+  const seasonRows = {{ season_chart_json|safe }};
+
+  const map = ChakraMap.createBaseMap("dashboardMap", { center: [14.5, 82.0], zoom: 4 });
+  if (map) {
+    ChakraMap.registerSatelliteToolbar(map, satLayers, "dashboardMapToolbar");
+    ChakraMap.renderCyclones(map, mapCyclones, true);
+  }
+  ChakraCharts.renderSeasonChart("dashSeasonChart", seasonRows);
+  ChakraCharts.renderBasinChart("dashBasinChart", basinRows);
+</script>
+{% endblock %}

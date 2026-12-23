@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cyclone.name }} ({{ cyclone.season }}) — ChakraView{% endblock %}
+{% block page_title %}{{ cyclone.name }} ({{ cyclone.season }}){% endblock %}
+{% block page_subtitle %}{{ cyclone.get_basin_display }} &middot; {{ cyclone.imd_category }} &middot; Source: {{ cyclone.source_name }}{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Classification</div>
+    <div class="kpi-value">{{ cyclone.category_code }}</div>
+    <div class="kpi-meta">{{ cyclone.imd_category }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Max Sustained Wind</div>
+    <div class="kpi-value">{% if cyclone.max_wind_kt %}{{ cyclone.max_wind_kt|floatformat:0 }}{% else %}&mdash;{% endif %} <span class="text-sm muted">kt</span></div>
+    <div class="kpi-meta">{% if cyclone.max_wind_kmh %}{{ cyclone.max_wind_kmh }} km/h &middot; {{ cyclone.saffir_simpson_label }}{% else %}Unavailable{% endif %}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Min Central Pressure</div>
+    <div class="kpi-value">{% if cyclone.min_pressure_hpa %}{{ cyclone.min_pressure_hpa|floatformat:0 }}{% else %}&mdash;{% endif %} <span class="text-sm muted">hPa</span></div>
+    <div class="kpi-meta">Lowest observed core pressure</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Track Observations</div>
+    <div class="kpi-value">{{ track_points|length }}</div>
+    <div class="kpi-meta">{{ cyclone.forecasts.count }} forecast track(s) linked</div>
+  </div>
+</section>
+
+<section class="grid-main">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Observed Best-Track &amp; Forecast Cone</h2>
+      <div id="detailMapToolbar" class="map-toolbar"></div>
+    </div>
+    <div id="detailMap" class="map-container"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Intensity Timeline</h2>
+      <span class="text-sm muted">Wind vs Pressure</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-box" style="height:360px;"><canvas id="intensityChart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Best-Track Observation Log</h2>
+    <a href="{% url 'cyclones:api_detail' cyclone.pk %}" class="text-sm mono" target="_blank">JSON API &rarr;</a>
+  </div>
+  <div class="table-wrap">
+    <table class="cv-table">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Latitude</th>
+          <th>Longitude</th>
+          <th>Wind (kt)</th>
+          <th>Pressure (hPa)</th>
+          <th>Stage</th>
+          <th>Nature</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pt in track_points %}
+          <tr>
+            <td class="mono">{{ pt.observed_at|date:"Y-m-d H:i" }}</td>
+            <td class="mono">{{ pt.latitude|floatformat:3 }}&deg;</td>
+            <td class="mono">{{ pt.longitude|floatformat:3 }}&deg;</td>
+            <td class="mono">{% if pt.wind_kt %}{{ pt.wind_kt|floatformat:0 }}{% else %}&mdash;{% endif %}</td>
+            <td class="mono">{% if pt.pressure_hpa %}{{ pt.pressure_hpa|floatformat:0 }}{% else %}&mdash;{% endif %}</td>
+            <td><span class="pill pill-info">{{ pt.classification|default:"TC" }}</span></td>
+            <td class="muted text-sm">{{ pt.storm_nature|default:"&mdash;" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty-state">No track points recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const detail = {{ detail_json|safe }};
+  const satLayers = {{ layers_json|safe }};
+  const firstForecast = (detail.forecasts && detail.forecasts.length > 0) ? detail.forecasts[0] : null;
+  const mapObj = {
+    id: detail.id,
+    name: detail.name,
+    basin: detail.basin,
+    season: detail.season,
+    is_live: detail.is_active_live,
+    color: detail.color,
+    category: detail.imd_category,
+    category_code: detail.category_code,
+    current_lat: detail.current_lat,
+    current_lon: detail.current_lon,
+    max_wind_kt: detail.max_wind_kt,
+    min_pressure_hpa: detail.min_pressure_hpa,
+    track: detail.track.map(p => ({ lat: p.lat, lon: p.lon, wind_kt: p.wind_kt, pressure_hpa: p.pressure_hpa, time: p.observed_at, cls: p.classification })),
+    forecast: firstForecast ? firstForecast.points : [],
+    cone: firstForecast ? firstForecast.cone : {},
+  };
+
+  const map = ChakraMap.createBaseMap("detailMap", { center: [detail.current_lat || 15, detail.current_lon || 85], zoom: 5 });
+  if (map) {
+    ChakraMap.registerSatelliteToolbar(map, satLayers, "detailMapToolbar");
+    ChakraMap.renderCyclones(map, [mapObj], true);
+  }
+  ChakraCharts.renderIntensityTimeline("intensityChart", detail.track, firstForecast ? firstForecast.points : []);
+</script>
+{% endblock %}

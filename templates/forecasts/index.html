@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Forecasts &amp; Cones — ChakraView{% endblock %}
+{% block page_title %}Cyclone Forecasts &amp; Trajectory Cones{% endblock %}
+{% block page_subtitle %}Official NOAA NHC forecast advisories alongside experimental kinematic persistence projections{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header">
+    <h2 class="card-title">Multi-Storm Trajectory &amp; Uncertainty Cone Map</h2>
+    <div id="forecastMapToolbar" class="map-toolbar"></div>
+  </div>
+  <div id="forecastMap" class="map-container tall"></div>
+  <div class="map-legend">
+    <span class="legend-item"><span class="color-dot" style="background:#22d3ee"></span>Observed Track</span>
+    <span class="legend-item"><span class="color-dot" style="background:#f8fafc;border:1px solid #0ea5e9"></span>Predicted Path (+12h to +72h)</span>
+    <span class="legend-item"><span class="color-dot" style="background:rgba(34,211,238,0.35);border:1px dashed #38bdf8"></span>Uncertainty Cone</span>
+    <div style="margin-left:auto;display:flex;gap:8px;">
+      <a href="{% url 'forecasts:index' %}" class="layer-chip {% if not selected_type %}active{% endif %}">All</a>
+      <a href="?type=official" class="layer-chip {% if selected_type == 'official' %}active{% endif %}">Official Only</a>
+      <a href="?type=experimental" class="layer-chip {% if selected_type == 'experimental' %}active{% endif %}">Experimental Baseline</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Forecast Runs ({{ forecasts|length }})</h2>
+    <form method="post" action="{% url 'data_sources:trigger_sync' %}" class="sync-form">
+      {% csrf_token %}
+      <input type="hidden" name="target" value="forecasts">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="btn btn-primary btn-sm">Regenerate Forecasts</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="cv-table">
+      <thead>
+        <tr>
+          <th>Cyclone</th>
+          <th>Source</th>
+          <th>Model</th>
+          <th>Type</th>
+          <th>Issued (UTC)</th>
+          <th>Horizon</th>
+          <th>Summary</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fc in forecasts %}
+          <tr>
+            <td><a href="{% url 'cyclones:detail' fc.cyclone.pk %}"><strong>{{ fc.cyclone.name }}</strong></a> <span class="text-sm muted">({{ fc.cyclone.basin }} {{ fc.cyclone.season }})</span></td>
+            <td>{{ fc.source_name }}</td>
+            <td>{{ fc.model_name }}</td>
+            <td>
+              {% if fc.is_experimental %}
+                <span class="pill pill-warn">Experimental</span>
+              {% else %}
+                <span class="pill pill-ok">Official</span>
+              {% endif %}
+            </td>
+            <td class="mono text-sm">{{ fc.issued_at|date:"Y-m-d H:i" }}</td>
+            <td class="mono">{{ fc.points.count }} pts</td>
+            <td class="text-sm muted" style="max-width:340px;">{{ fc.summary|truncatechars:110 }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="empty-state">No forecasts generated yet. Click "Regenerate Forecasts" or run <code class="mono">python manage.py sync_forecasts</code>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const forecasts = {{ forecasts_json|safe }};
+  const satLayers = {{ layers_json|safe }};
+  const map = ChakraMap.createBaseMap("forecastMap", { center: [15, 82], zoom: 4 });
+  if (map) {
+    ChakraMap.registerSatelliteToolbar(map, satLayers, "forecastMapToolbar");
+    ChakraMap.renderCyclones(map, forecasts, true);
+  }
+</script>
+{% endblock %}

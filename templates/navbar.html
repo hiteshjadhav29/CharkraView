@@ -1,0 +1,19 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button id="menuToggle" class="menu-toggle" type="button" aria-label="Toggle navigation">&#9776;</button>
+    <div>
+      <h1 class="page-title">{% block page_title %}ChakraView Operations{% endblock %}</h1>
+      <div class="page-subtitle">{% block page_subtitle %}Real-time satellite imagery, cyclone tracking &amp; historical archive{% endblock %}</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="utcClock" class="pill pill-muted mono">--:--:-- UTC</span>
+    <form method="post" action="{% url 'data_sources:trigger_sync' %}" class="sync-form">
+      {% csrf_token %}
+      <input type="hidden" name="target" value="noaa">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="btn btn-sm">Refresh Live Feed</button>
+    </form>
+    <a href="{% url 'satellite:index' %}" class="btn btn-primary btn-sm">Satellite View</a>
+  </div>
+</header>

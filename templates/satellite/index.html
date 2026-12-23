@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Satellite Imagery — ChakraView{% endblock %}
+{% block page_title %}Real-Time Satellite Imagery{% endblock %}
+{% block page_subtitle %}Live NASA EOSDIS GIBS WMTS tiles &amp; Worldview API snapshots ({{ selected_basin_label }}){% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body">
+    <form method="get" class="filter-bar">
+      <label class="text-sm muted">Ocean Basin:</label>
+      <select name="basin" class="select">
+        {% for b in basins %}
+          <option value="{{ b.code }}" {% if selected_basin == b.code %}selected{% endif %}>{{ b.label }}</option>
+        {% endfor %}
+      </select>
+      <label class="text-sm muted">Observation Date (UTC):</label>
+      <input type="date" name="date" value="{{ selected_date }}" class="input">
+      <button type="submit" class="btn btn-primary btn-sm">Load Imagery</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <h2 class="card-title">Interactive Multi-Layer Satellite Map</h2>
+    <div id="satMapToolbar" class="map-toolbar"></div>
+  </div>
+  <div id="satMap" class="map-container tall"></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">NASA Worldview High-Res Snapshots &mdash; {{ selected_basin_label }} ({{ selected_date }})</h2>
+    <a href="{% url 'satellite:api_layers' %}?basin={{ selected_basin }}&date={{ selected_date }}" class="text-sm mono" target="_blank">JSON API &rarr;</a>
+  </div>
+  <div class="card-body">
+    <div class="grid-3">
+      {% for snap in snapshots %}
+        <div class="snapshot-card">
+          <div class="snapshot-img-wrap">
+            <img src="{{ snap.snapshot_url }}" alt="{{ snap.title }}" loading="lazy"
+                 onerror="this.alt='Snapshot temporarily unavailable for this date/region'; this.style.opacity='0.35';">
+          </div>
+          <div class="snapshot-meta">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+              <strong class="text-sm">{{ snap.title }}</strong>
+              <span class="pill pill-info">{{ snap.category }}</span>
+            </div>
+            <p class="text-sm muted" style="margin:0 0 8px;">{{ snap.description }}</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="mono text-sm muted">{{ snap.date }}</span>
+              <a href="{{ snap.snapshot_url }}" target="_blank" rel="noopener" class="text-sm">Full Image &nearr;</a>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="empty-state">No satellite layers synced yet. Run <code class="mono">python manage.py sync_satellite</code>.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const satLayers = {{ layers_json|safe }};
+  const cyclones = {{ cyclones_json|safe }};
+  const bbox = {{ bbox_json|safe }};
+
+  const map = ChakraMap.createBaseMap("satMap", { center: [14, 82], zoom: 4 });
+  if (map) {
+    if (Array.isArray(bbox) && bbox.length === 4) {
+      map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]]);
+    }
+    ChakraMap.registerSatelliteToolbar(map, satLayers, "satMapToolbar");
+    // Auto-activate True Color visible layer
+    const firstBtn = document.querySelector("#satMapToolbar .layer-chip:nth-child(2)");
+    if (firstBtn) firstBtn.click();
+    ChakraMap.renderCyclones(map, cyclones, false);
+  }
+</script>
+{% endblock %}

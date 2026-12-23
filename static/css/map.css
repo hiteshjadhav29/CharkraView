@@ -1,0 +1,86 @@
+/* ChakraView — Leaflet Satellite Map Styling */
+.map-container {
+  width: 100%;
+  height: 460px;
+  background: #040b18;
+  border-radius: 0 0 var(--radius) var(--radius);
+  z-index: 1;
+}
+
+.map-container.tall {
+  height: 540px;
+}
+
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.layer-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: rgba(8, 17, 32, 0.85);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.layer-chip:hover {
+  color: #fff;
+  border-color: var(--border-strong);
+}
+
+.layer-chip.active {
+  background: rgba(34, 211, 238, 0.2);
+  border-color: var(--accent);
+  color: #ecfeff;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(6, 13, 26, 0.85);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Dark Leaflet overrides */
+.leaflet-container {
+  background: #040b18;
+  font-family: "Inter", sans-serif;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #0c172a;
+  color: #f1f5f9;
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 10px;
+}
+
+.leaflet-popup-tip {
+  background: #0c172a;
+}
+
+.leaflet-control-attribution {
+  background: rgba(5, 12, 24, 0.78) !important;
+  color: #94a3b8 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #38bdf8 !important;
+}

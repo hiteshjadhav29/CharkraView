@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Data Sources &amp; Sync Logs — ChakraView{% endblock %}
+{% block page_title %}Data Sources &amp; Synchronization{% endblock %}
+{% block page_subtitle %}Live ingestion controls for NASA GIBS, NOAA NHC, NOAA IBTrACS v04r01, and IMD / RSMC New Delhi{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+  <form method="post" action="{% url 'data_sources:trigger_sync' %}" class="sync-form">
+    {% csrf_token %}
+    <input type="hidden" name="target" value="satellite">
+    <button type="submit" class="btn btn-sm">Sync NASA GIBS</button>
+  </form>
+  <form method="post" action="{% url 'data_sources:trigger_sync' %}" class="sync-form">
+    {% csrf_token %}
+    <input type="hidden" name="target" value="noaa">
+    <button type="submit" class="btn btn-sm">Sync NOAA Live</button>
+  </form>
+  <form method="post" action="{% url 'data_sources:trigger_sync' %}" class="sync-form">
+    {% csrf_token %}
+    <input type="hidden" name="target" value="imd">
+    <button type="submit" class="btn btn-sm">Sync IMD Bulletins</button>
+  </form>
+  <form method="post" action="{% url 'data_sources:trigger_sync' %}" class="sync-form">
+    {% csrf_token %}
+    <input type="hidden" name="target" value="ibtracs">
+    <button type="submit" class="btn btn-sm">Sync IBTrACS History</button>
+  </form>
+  <form method="post" action="{% url 'data_sources:trigger_sync' %}" class="sync-form">
+    {% csrf_token %}
+    <input type="hidden" name="target" value="all">
+    <button type="submit" class="btn btn-primary btn-sm">Sync All Real Sources</button>
+  </form>
+</div>
+
+<section class="source-grid">
+  {% for src in sources %}
+    <div class="card">
+      <div class="card-body source-card">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <h3 style="margin:0;font-size:1rem;">{{ src.name }}</h3>
+            <span class="pill {% if src.status == 'ok' %}pill-ok{% elif src.status == 'partial' %}pill-warn{% elif src.status == 'error' %}pill-err{% else %}pill-muted{% endif %}">
+              {{ src.status|upper }}
+            </span>
+          </div>
+          <p class="text-sm muted" style="margin:8px 0 6px;">{{ src.description }}</p>
+          <div class="mono text-sm muted" style="word-break:break-all;">{{ src.base_url }}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border);font-size:0.78rem;">
+          <span><strong>{{ src.records_synced }}</strong> records synced</span>
+          <span class="muted">
+            {% if src.last_synced_at %}Last: {{ src.last_synced_at|date:"Y-m-d H:i" }} UTC{% else %}Not synced yet{% endif %}
+          </span>
+        </div>
+        {% if src.last_message %}
+          <div class="text-sm muted" style="background:rgba(4,9,20,0.6);padding:8px 10px;border-radius:8px;">{{ src.last_message }}</div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Recent Sync Runs</h2></div>
+    <div class="table-wrap">
+      <table class="cv-table">
+        <thead>
+          <tr>
+            <th>Command</th>
+            <th>Source</th>
+            <th>Status</th>
+            <th>Records</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td class="mono">{{ log.command_name }}</td>
+              <td class="text-sm">{{ log.source.name|default:"All" }}</td>
+              <td><span class="pill {% if log.status == 'success' %}pill-ok{% elif log.status == 'partial' %}pill-warn{% else %}pill-err{% endif %}">{{ log.status }}</span></td>
+              <td class="mono">{{ log.records_processed }}</td>
+              <td class="mono text-sm muted">{{ log.started_at|date:"m-d H:i" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="empty-state">No sync history yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">logs/sync.log (tail)</h2>
+      <a href="{% url 'data_sources:api_list' %}" class="text-sm mono" target="_blank">JSON API &rarr;</a>
+    </div>
+    <div class="card-body">
+      <div class="log-terminal">{{ sync_log_tail }}</div>
+    </div>
+  </div>
+</section>
+{% endblock %}

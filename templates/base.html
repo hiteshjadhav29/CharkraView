@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ChakraView — Cyclone Tracking &amp; Satellite Intelligence{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/logo.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/map.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    {% include "sidebar.html" %}
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <div class="main-area">
+      {% include "navbar.html" %}
+      <main class="content">
+        {% if messages %}
+          <div class="alerts-stack">
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+        <div class="disclaimer-banner">
+          <strong>Academic Prototype Disclaimer:</strong> ChakraView uses real public satellite &amp; meteorological data (NASA EOSDIS GIBS, NOAA NHC, NOAA IBTrACS v04r01, IMD CAP/RSMC). Experimental projections are for educational capstone research only — always follow official warnings from authorized meteorological agencies.
+        </div>
+      </main>
+      {% include "footer.html" %}
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin=""></script>
+  <script src="{% static 'js/dashboard.js' %}"></script>
+  <script src="{% static 'js/cyclone_map.js' %}"></script>
+  <script src="{% static 'js/charts.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
